@@ -24,16 +24,34 @@ const resolve = ( theme ) => {
 };
 
 const useTheme = ( { default: siteDefault, allowSwitch } ) => {
-	const [ theme, setTheme ] = useState( () =>
+	const [ theme, setChosen ] = useState( () =>
 		allowSwitch ? read() || siteDefault : siteDefault
 	);
+	// Follows the device while on "auto" (it may turn dark in the evening).
+	const [ , redraw ] = useState( 0 );
 
 	useEffect( () => {
 		document.body.dataset.theme = resolve( theme );
-		try {
-			window.localStorage.setItem( KEY, theme );
-		} catch {}
+	} );
+
+	useEffect( () => {
+		if ( theme !== 'auto' ) {
+			return;
+		}
+		const query = window.matchMedia( '(prefers-color-scheme: dark)' );
+		const changed = () => redraw( ( n ) => n + 1 );
+		query.addEventListener?.( 'change', changed );
+
+		return () => query.removeEventListener?.( 'change', changed );
 	}, [ theme ] );
+
+	// Only a member's own choice is kept in the browser: the site's default isn't.
+	const setTheme = ( next ) => {
+		setChosen( next );
+		try {
+			window.localStorage.setItem( KEY, next );
+		} catch {}
+	};
 
 	return [ theme, setTheme ];
 };

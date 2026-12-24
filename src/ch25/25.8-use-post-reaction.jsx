@@ -48,8 +48,15 @@ export const usePostReaction = ( item ) => {
       );
       return before;
     },
+    // Only the reaction is put back: a comment count or a vote that changed
+    // meanwhile stays.
     onError: ( error, kind, before ) =>
-      updateCachedPost( queryClient, item.id, () => before ),
+      updateCachedPost( queryClient, item.id, ( p ) => ( {
+        ...p,
+        myReaction: before.myReaction,
+        reacted: before.reacted,
+        reactionCount: before.reactionCount,
+      } ) ),
     onSuccess: ( result ) =>
       updateCachedPost( queryClient, item.id, ( p ) => ( {
         ...p,
