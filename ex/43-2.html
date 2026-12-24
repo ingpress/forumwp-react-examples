@@ -85,17 +85,17 @@ import { createRoot, useState } from '@wordpress/element'; // Added so this runs
 import { Button, CheckboxControl, SelectControl } from '@wordpress/components'; // Added so this runs on its own
 
 // Added so this runs on its own: a pretend network. Users live in one shared table; the
-// cookie works on every site of the domain. home is forumwp_demo_site; cast is forumwp_demo_cast.
+// cookie works on every site of the domain. home is ldsb_site; shared is ldsb_shared.
 const USERS = {
   1: { name: 'Network admin', super: true, roles: {} },
-  14: { name: 'Sam Rivera (the original, cast)', cast: true, roles: { 2: 'subscriber', 57: 'subscriber', 58: 'subscriber' } },
-  3051: { name: 'Kemi (admin-x81…)', home: 57, roles: { 57: 'administrator' } },
+  14: { name: 'Sam Rivera (the original, shared)', shared: true, roles: { 2: 'subscriber', 57: 'subscriber', 58: 'subscriber' } },
+  3051: { name: 'Kemi (visitor-57)', home: 57, roles: { 57: 'administrator' } },
   3052: { name: 'Sam Rivera (Kemi’s copy)', home: 57, roles: { 57: 'subscriber' } },
-  3060: { name: 'Tunde (admin-p02…)', home: 58, roles: { 58: 'administrator' } },
+  3060: { name: 'Tunde (visitor-58)', home: 58, roles: { 58: 'administrator' } },
 };
-const SITES = { 1: 'the main site', 57: '/d-k3j9x0qz2a/ (Kemi’s)', 58: '/d-p0w8m2c7ab/ (Tunde’s)' };
+const SITES = { 1: 'the main site', 57: '/d-k3j9x0qz2a7m/ (Kemi’s)', 58: '/d-p0w8m2c7ab4e/ (Tunde’s)' };
 const ROLE_CAPS = {
-  administrator: [ 'read', 'manage_options', 'edit_users', 'promote_users', 'delete_site', 'unfiltered_html', 'import' ],
+  administrator: [ 'read', 'manage_options', 'list_users', 'edit_users', 'promote_users', 'delete_site', 'unfiltered_html', 'import' ],
   subscriber: [ 'read' ],
 };
 const DENIED_CAPS = [ 'install_plugins', 'activate_plugins', 'edit_plugins', 'edit_users', 'promote_users', 'delete_users', 'import', 'unfiltered_html', 'delete_site' ];
@@ -105,7 +105,7 @@ const isolate = ( userId, site ) => {
   if ( ! userId ) {
     return userId;
   }
-  if ( USERS[ userId ].cast ) {
+  if ( USERS[ userId ].shared ) {
     return 0;
   }
   const home = USERS[ userId ].home ?? 0;
@@ -121,16 +121,17 @@ const can = ( userId, cap, arg, site, lock ) => {
   if ( user.super ) {
     return true; // super admins have every capability (and both filters exempt them)
   }
-  // map_meta_cap(): core's mapping, then ForumWP Demo's filter.
+  // map_meta_cap(): core's mapping, then Live Demo Sandbox's filter.
   let caps = [ cap ];
   if ( cap === 'edit_user' ) {
     caps = [ arg === userId ? 'read' : 'edit_users' ];
   }
-  if ( lock && [ 'edit_user', 'delete_user', 'promote_user' ].includes( cap ) && arg !== userId ) {
+  if ( lock && [ 'delete_user', 'promote_user', 'delete_site' ].includes( cap ) ) {
     caps = [ 'do_not_allow' ];
   }
-  if ( lock && cap === 'delete_site' ) {
-    caps = [ 'do_not_allow' ];
+  // A sandbox's own accounts may be edited by its administrator; nobody else's.
+  if ( lock && cap === 'edit_user' && arg !== userId ) {
+    caps = USERS[ arg ]?.home === site ? [ 'manage_options', 'list_users' ] : [ 'do_not_allow' ];
   }
   // The role's capabilities on this site, then user_has_cap.
   const all = Object.fromEntries( ( ROLE_CAPS[ user.roles[ site ] ] ?? [] ).map( ( c ) => [ c, true ] ) );
@@ -154,7 +155,8 @@ const Demo = () => {
     const checks = [
       [ "current_user_can( 'manage_options' )", can( user, 'manage_options', 0, s, lock ) ],
       [ "current_user_can( 'unfiltered_html' )", can( user, 'unfiltered_html', 0, s, lock ) ],
-      [ "current_user_can( 'edit_user', 3052 ) (Sam's copy)", can( user, 'edit_user', 3052, s, lock ) ],
+      [ "current_user_can( 'edit_user', 3052 ) (Sam's copy, home 57)", can( user, 'edit_user', 3052, s, lock ) ],
+      [ "current_user_can( 'edit_user', 14 ) (Sam's original, shared)", can( user, 'edit_user', 14, s, lock ) ],
       [ `current_user_can( 'edit_user', ${ user || 0 } ) (themselves)`, can( user, 'edit_user', user, s, lock ) ],
       [ "current_user_can( 'delete_site' )", can( user, 'delete_site', 0, s, lock ) ],
     ];

@@ -109,7 +109,7 @@ const makeLocks = () => {
 
 const simulate = ( n, mode ) => {
   const locks = makeLocks();
-  let running = 150; // sandboxes alive, counted under the network lock
+  let running = 80; // sandboxes alive, counted under the network lock
   const rows = [];
   for ( let i = 0; i < n; i++ ) {
     const arrive = i * 3;
@@ -125,7 +125,7 @@ const simulate = ( n, mode ) => {
       rows.push( { i, outcome: `copied (${ running } running)`, done: at + LOCKED_MS + COPY_MS } );
       continue;
     }
-    // ForumWP Demo: Cloner::with_slot(), GET_LOCK( slotN, 0 ) for each slot in turn.
+    // Live Demo Sandbox: Cloner::with_slot(), GET_LOCK( slotN, 0 ) for each slot in turn.
     let slot = -1;
     for ( let s = 0; s < 4; s++ ) {
       if ( locks.get( `slot${ s }`, arrive, 0 )[ 0 ] ) {
@@ -162,7 +162,7 @@ const Demo = () => {
       <RadioControl
         label="How copies are made"
         selected={ mode }
-        options={ [ { label: 'ForumWP Demo: 4 slots taken with GET_LOCK( slot, 0 ), a 4 ms network lock inside', value: 'slots' }, { label: 'The first version: one lock around the whole copy, waiting up to 20 s', value: 'one' } ] }
+        options={ [ { label: 'Live Demo Sandbox: 4 slots taken with GET_LOCK( slot, 0 ), a 4 ms network lock inside', value: 'slots' }, { label: 'The first version: one lock around the whole copy, waiting up to 20 s', value: 'one' } ] }
         onChange={ setMode }
       />
       <RangeControl __next40pxDefaultSize __nextHasNoMarginBottom label="Visitors pressing Start within a few milliseconds" min={ 1 } max={ 30 } value={ n } onChange={ setN } />

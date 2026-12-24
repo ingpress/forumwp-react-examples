@@ -17,7 +17,6 @@ const template = {
     { option_name: 'siteurl', option_value: 'https://demo.forumwp.com/template' },
     { option_name: 'home', option_value: 'https://demo.forumwp.com/template' },
     { option_name: 'wp_2_user_roles', option_value: '{"administrator":{"capabilities":{"manage_options":true}}}' },
-    { option_name: 'forumwp_demo_built_at', option_value: String( built ) },
     { option_name: '_transient_forumwp_stats', option_value: '{"members":40}' },
   ],
   forumwp_posts: [
@@ -43,10 +42,10 @@ const Demo = () => {
   const start = () => {
     const site = 57;
     const log = [];
-    // Step 2: Db::copy_tables(). The rows move inside the database; PHP sends three statements.
+    // Step 2: Db::copy_tables(). The rows move inside the database; PHP sends a few statements.
     const copy = {};
     for ( const [ name, rows ] of Object.entries( template ) ) {
-      log.push( `DROP TABLE IF EXISTS wp_${ site }_${ name }`, `CREATE TABLE wp_${ site }_${ name } LIKE wp_2_${ name }`, `INSERT INTO wp_${ site }_${ name } SELECT * FROM wp_2_${ name }   (${ rows.length } rows, never read by PHP)` );
+      log.push( `DROP TABLE IF EXISTS wp_${ site }_${ name }`, `CREATE TABLE wp_${ site }_${ name } LIKE wp_2_${ name }`, `INSERT INTO wp_${ site }_${ name } (…columns…) SELECT …columns… FROM wp_2_${ name }   (${ rows.length } rows, never read by PHP)` );
       copy[ name ] = rows.map( ( r ) => ( { ...r } ) );
     }
     // Step 3: Cloner::fix_site().
@@ -56,9 +55,9 @@ const Demo = () => {
     }
     copy.options = copy.options.filter( ( o ) => ! o.option_name.startsWith( '_transient_' ) );
     log.push( `DELETE FROM wp_${ site }_options WHERE option_name LIKE '\\_transient\\_%' …` );
-    const pairs = [ [ '/template/', '/d-k3j9x0qz2a/' ], [ '/sites/2/', `/sites/${ site }/` ] ];
+    const pairs = [ [ '/template/', '/d-k3j9x0qz2a7m/' ], [ '/sites/2/', `/sites/${ site }/` ] ];
     if ( fix.json ) {
-      pairs.push( [ '\\/template\\/', '\\/d-k3j9x0qz2a\\/' ], [ '\\/sites\\/2\\/', `\\/sites\\/${ site }\\/` ] );
+      pairs.push( [ '\\/template\\/', '\\/d-k3j9x0qz2a7m\\/' ], [ '\\/sites\\/2\\/', `\\/sites\\/${ site }\\/` ] );
     }
     for ( const rows of Object.values( copy ) ) {
       for ( const r of rows ) {
@@ -69,7 +68,7 @@ const Demo = () => {
         }
       }
     }
-    copy.options.forEach( ( o ) => [ 'siteurl', 'home' ].includes( o.option_name ) && ( o.option_value = 'https://demo.forumwp.com/d-k3j9x0qz2a' ) );
+    copy.options.forEach( ( o ) => [ 'siteurl', 'home' ].includes( o.option_name ) && ( o.option_value = 'https://demo.forumwp.com/d-k3j9x0qz2a7m' ) );
     log.push( `Db::replace(): ${ pairs.map( ( [ a, b ] ) => `${ a } → ${ b }` ).join( ', ' ) }` );
     if ( fix.dates ) {
       const shift = Math.floor( ( now - built ) / HOUR ) * HOUR; // whole hours
@@ -105,7 +104,7 @@ const Demo = () => {
       <Button variant="primary" onClick={ start }>Start a demo</Button>
       { out && (
         <>
-          <h3>What Kemi sees at /d-k3j9x0qz2a/</h3>
+          <h3>What Kemi sees at /d-k3j9x0qz2a7m/</h3>
           <ul>{ out.sees.map( ( l, i ) => <li key={ i }>{ l }</li> ) }</ul>
           <h3>Statements</h3>
           <ol className="fwp-log">{ out.log.map( ( l, i ) => <li key={ i }>{ l }</li> ) }</ol>
